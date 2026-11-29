@@ -1,163 +1,325 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101827">
-<title>BTC Predictor 5m - Binance</title>
+<title>BTC Predictor 5 minutos</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#9aabc2;--line:#29364b;--green:#27c58b;--red:#ff6577;--yellow:#f3c969}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080d17);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#edf3fb;padding:20px}
-main{max-width:620px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:23px;margin:0}.muted{color:var(--muted);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:15px}
-.price{font-size:32px;font-weight:750;margin:8px 0}.signal{text-align:center;padding:24px 12px}.signal strong{display:block;font-size:35px;margin:6px}.up{color:var(--green)}.down{color:var(--red)}.wait{color:var(--yellow)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#0e1726;padding:12px;border-radius:12px}.metric b{display:block;font-size:19px;margin-top:5px}
-.status{display:inline-flex;align-items:center;gap:7px}.dot{width:9px;height:9px;border-radius:50%;background:var(--yellow)}.dot.on{background:var(--green)}.dot.off{background:var(--red)}
-button{border:0;border-radius:10px;padding:12px 16px;background:#315eaa;color:white;font-weight:650;font-size:15px;width:100%;margin-top:14px}
-.note{font-size:12px;line-height:1.55;color:var(--muted)}.bar{height:7px;border-radius:10px;background:#26344a;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;width:0;background:#7e9bd1}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0b1220;color:#edf3fb;font-family:Arial,sans-serif}
+main{max-width:550px;margin:auto}
+h1{text-align:center;font-size:24px}
+.card{background:#172337;border:1px solid #29364b;border-radius:15px;padding:17px;margin:14px 0}
+.muted{color:#9aabc2;font-size:13px}
+.price{font-size:31px;font-weight:bold;margin:8px 0}
+.signal{text-align:center;font-size:36px;font-weight:bold;margin:15px 0}
+.up{color:#27c58b}.down{color:#ff6577}.wait{color:#f3c969}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #29364b}
+.row:last-child{border:0}
+button{width:100%;padding:13px;border:0;border-radius:9px;background:#315eaa;color:white;font-size:16px;margin-top:12px}
+.note{font-size:12px;line-height:1.6;color:#9aabc2}
+.bar{height:8px;background:#29364b;border-radius:10px;overflow:hidden;margin-top:10px}
+.bar span{display:block;height:100%;width:0;background:#7e9bd1}
 </style>
 </head>
-<body><main>
-<div class="top"><div><h1>BTC Predictor · 5 minutos</h1><div class="muted">BTC/USDT · datos públicos de Binance</div></div><div class="status muted"><i id="dot" class="dot"></i><span id="connection">Conectando…</span></div></div>
-<section class="panel">
- <div class="muted">Precio BTC/USDT</div><div class="price" id="price">—</div>
- <div class="muted">Último dato: <span id="updated">—</span></div>
-</section>
-<section class="panel signal">
- <div class="muted">SEÑAL TÉCNICA PARA EL PRÓXIMO MOVIMIENTO DE 5 MIN</div>
- <strong id="signal" class="wait">ESPERAR</strong>
- <div id="reason" class="muted">Cargando velas e indicadores…</div>
- <div style="margin-top:15px">Fuerza de señales: <b id="strength">—</b></div><div class="bar"><span id="bar"></span></div>
-</section>
-<section class="panel">
- <div class="grid">
-  <div class="metric"><span class="muted">RSI (7)</span><b id="rsi">—</b></div>
-  <div class="metric"><span class="muted">EMA 9 / EMA 21</span><b id="ema">—</b></div>
-  <div class="metric"><span class="muted">MACD</span><b id="macd">—</b></div>
-  <div class="metric"><span class="muted">Volumen</span><b id="volume">—</b></div>
+<body>
+<main>
+
+<h1>₿ BTC Predictor · 5 minutos</h1>
+
+<div class="card">
+ <div class="muted">PRECIO BTC / USDT</div>
+ <div class="price" id="price">Cargando...</div>
+ <div class="muted">Conexión: <span id="connection">Conectando...</span></div>
+</div>
+
+<div class="card">
+ <div class="muted">SEÑAL PARA LA PRÓXIMA VELA</div>
+ <div id="signal" class="signal wait">ESPERAR</div>
+ <div class="muted" id="reason">Esperando datos...</div>
+ <div class="row">
+  <span>Fuerza técnica</span>
+  <b id="strength">--</b>
  </div>
- <button id="reconnect">Reconectar datos</button>
-</section>
-<section class="panel note">
-<b>Importante:</b> esto es un indicador experimental, no una predicción garantizada ni una probabilidad real de acierto. La fuerza mostrada es una puntuación interna de reglas técnicas, no un porcentaje de éxito demostrado. No realiza operaciones ni necesita claves de Binance. Comprueba siempre la hora y que la conexión esté activa. Las señales pueden fallar, especialmente en movimientos rápidos.
-</section>
-<div class="muted" style="text-align:center;margin:16px">Actualiza con el flujo de mercado de Binance · Solo BTC</div>
+ <div class="bar"><span id="bar"></span></div>
+ <div class="row">
+  <span>Última señal calculada</span>
+  <b id="signalTime">--</b>
+ </div>
+</div>
+
+<div class="card">
+ <div class="row"><span>RSI (7)</span><b id="rsi">--</b></div>
+ <div class="row"><span>EMA 9 / EMA 21</span><b id="ema">--</b></div>
+ <div class="row"><span>MACD</span><b id="macd">--</b></div>
+ <div class="row"><span>Volumen</span><b id="volume">--</b></div>
+</div>
+
+<div class="card">
+ <div class="muted">PRÓXIMO CIERRE DE 5 MINUTOS</div>
+ <div class="price" id="countdown">--:--</div>
+ <div class="muted">La señal no cambia mientras se forma la vela actual.</div>
+ <button id="refresh">Actualizar datos</button>
+</div>
+
+<div class="card note">
+ <b>IMPORTANTE:</b> indicador experimental. La fuerza técnica no es una probabilidad de éxito. Ningún indicador garantiza acertar el movimiento de BTC. No realiza operaciones y no necesita claves privadas de Binance.
+</div>
+
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
-let socket=null, candles=[], lastMessage=0, reconnectTimer=null;
-const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function status(s,on){$('connection').textContent=s;$('dot').className='dot '+(on?'on':s==='Desconectado'?'off':'');}
-function ema(values,p){let k=2/(p+1),v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v;}
-function rsi(values,p=7){if(values.length<=p)return 50;let g=0,l=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)g+=d;else l-=d;}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p));}
-function macd(values){if(values.length<30)return 0;return ema(values.slice(-40),12)-ema(values.slice(-40),26);}
-function render(){
- if(!candles.length)return;
- const closes=candles.map(c=>c.close), last=candles[candles.length-1], e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes,7),m=macd(closes);
- const avgVol=candles.slice(-21,-1).reduce((a,c)=>a+c.volume,0)/20;
- const volRatio=avgVol?last.volume/avgVol:1;
- let score=0,parts=[];
- if(e9>e21){score++;parts.push('EMA alcista')}else{score--;parts.push('EMA bajista')}
- if(rv>55){score++;parts.push('RSI favorable al alza')}else if(rv<45){score--;parts.push('RSI favorable a la baja')}
- if(m>0){score++;parts.push('MACD positivo')}else{score--;parts.push('MACD negativo')}
- if(last.close>last.open){score+=.5;parts.push('vela verde')}else if(last.close<last.open){score-=.5;parts.push('vela roja')}
- let label='ESPERAR',cls='wait';
- if(score>=2){label='SUBIR';cls='up'}else if(score<=-2){label='BAJAR';cls='down'}
- const strength=Math.round(Math.min(90,Math.abs(score)/3.5*100));
- $('signal').textContent=label;$('signal').className=cls;
- $('reason').textContent=label==='ESPERAR'?'Señales mixtas o insuficientes. '+parts.join(' · '):parts.join(' · ');
- $('strength').textContent=strength+'/100 (fuerza técnica)';$('bar').style.width=strength+'%';
- $('rsi').textContent=rv.toFixed(1);$('ema').textContent=e9>e21?'9 por encima de 21':'9 por debajo de 21';$('macd').textContent=m.toFixed(2);
- $('volume').textContent=volRatio.toFixed(2)+'× promedio';
-}
-function addCandle(k){const c={time:k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};const i=candles.findIndex(x=>x.time===c.time);if(i>=0)candles[i]=c;else{candles.push(c);candles.sort((a,b)=>a.time-b.time);if(candles.length>150)candles.shift();} $('price').textContent='$'+fmt(c.close);$('updated').textContent=new Date().toLocaleTimeString();render();}
-async function loadHistory(){const res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100',{cache:'no-store'});if(!res.ok)throw new Error('No se pudo cargar el historial');const rows=await res.json();candles=rows.map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));render();}
-function connect(){clearTimeout(reconnectTimer);if(socket)socket.close();status('Conectando…',false);socket=new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@kline_5m');socket.onopen=()=>status('En vivo',true);socket.onmessage=e=>{lastMessage=Date.now();const d=JSON.parse(e.data);if(d.k){addCandle(d.k);status('En vivo',true);}};socket.onerror=()=>status('Problema de conexión',false);socket.onclose=()=>{status('Desconectado',false);reconnectTimer=setTimeout(connect,4000);};}
-async function start(){try{await loadHistory();connect();}catch(e){status('Error al cargar',false);$('reason').textContent='No se pudo obtener el precio. Revisa tu conexión o pulsa Reconectar.';}}
-$('reconnect').onclick=()=>{if(socket)socket.close();start();};
-start();
-setInterval(()=>{if(lastMessage&&Date.now()-lastMessage>20000)status('Datos retrasados',false);},5000);
-</script></body></html>
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101827">
-<title>BTC Predictor 5m - Binance</title>
-<style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#9aabc2;--line:#29364b;--green:#27c58b;--red:#ff6577;--yellow:#f3c969}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101b2d,#080d17);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#edf3fb;padding:20px}
-main{max-width:620px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:23px;margin:0}.muted{color:var(--muted);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:15px}
-.price{font-size:32px;font-weight:750;margin:8px 0}.signal{text-align:center;padding:24px 12px}.signal strong{display:block;font-size:35px;margin:6px}.up{color:var(--green)}.down{color:var(--red)}.wait{color:var(--yellow)}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.metric{background:#0e1726;padding:12px;border-radius:12px}.metric b{display:block;font-size:19px;margin-top:5px}
-.status{display:inline-flex;align-items:center;gap:7px}.dot{width:9px;height:9px;border-radius:50%;background:var(--yellow)}.dot.on{background:var(--green)}.dot.off{background:var(--red)}
-button{border:0;border-radius:10px;padding:12px 16px;background:#315eaa;color:white;font-weight:650;font-size:15px;width:100%;margin-top:14px}
-.note{font-size:12px;line-height:1.55;color:var(--muted)}.bar{height:7px;border-radius:10px;background:#26344a;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;width:0;background:#7e9bd1}
-</style>
-</head>
-<body><main>
-<div class="top"><div><h1>BTC Predictor · 5 minutos</h1><div class="muted">BTC/USDT · datos públicos de Binance</div></div><div class="status muted"><i id="dot" class="dot"></i><span id="connection">Conectando…</span></div></div>
-<section class="panel">
- <div class="muted">Precio BTC/USDT</div><div class="price" id="price">—</div>
- <div class="muted">Último dato: <span id="updated">—</span></div>
-</section>
-<section class="panel signal">
- <div class="muted">SEÑAL TÉCNICA PARA EL PRÓXIMO MOVIMIENTO DE 5 MIN</div>
- <strong id="signal" class="wait">ESPERAR</strong>
- <div id="reason" class="muted">Cargando velas e indicadores…</div>
- <div style="margin-top:15px">Fuerza de señales: <b id="strength">—</b></div><div class="bar"><span id="bar"></span></div>
-</section>
-<section class="panel">
- <div class="grid">
-  <div class="metric"><span class="muted">RSI (7)</span><b id="rsi">—</b></div>
-  <div class="metric"><span class="muted">EMA 9 / EMA 21</span><b id="ema">—</b></div>
-  <div class="metric"><span class="muted">MACD</span><b id="macd">—</b></div>
-  <div class="metric"><span class="muted">Volumen</span><b id="volume">—</b></div>
- </div>
- <button id="reconnect">Reconectar datos</button>
-</section>
-<section class="panel note">
-<b>Importante:</b> esto es un indicador experimental, no una predicción garantizada ni una probabilidad real de acierto. La fuerza mostrada es una puntuación interna de reglas técnicas, no un porcentaje de éxito demostrado. No realiza operaciones ni necesita claves de Binance. Comprueba siempre la hora y que la conexión esté activa. Las señales pueden fallar, especialmente en movimientos rápidos.
-</section>
-<div class="muted" style="text-align:center;margin:16px">Actualiza con el flujo de mercado de Binance · Solo BTC</div>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-let socket=null, candles=[], lastMessage=0, reconnectTimer=null;
-const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-function status(s,on){$('connection').textContent=s;$('dot').className='dot '+(on?'on':s==='Desconectado'?'off':'');}
-function ema(values,p){let k=2/(p+1),v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v;}
-function rsi(values,p=7){if(values.length<=p)return 50;let g=0,l=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)g+=d;else l-=d;}if(l===0)return 100;return 100-100/(1+(g/p)/(l/p));}
-function macd(values){if(values.length<30)return 0;return ema(values.slice(-40),12)-ema(values.slice(-40),26);}
-function render(){
- if(!candles.length)return;
- const closes=candles.map(c=>c.close), last=candles[candles.length-1], e9=ema(closes.slice(-40),9),e21=ema(closes.slice(-60),21),rv=rsi(closes,7),m=macd(closes);
- const avgVol=candles.slice(-21,-1).reduce((a,c)=>a+c.volume,0)/20;
- const volRatio=avgVol?last.volume/avgVol:1;
- let score=0,parts=[];
- if(e9>e21){score++;parts.push('EMA alcista')}else{score--;parts.push('EMA bajista')}
- if(rv>55){score++;parts.push('RSI favorable al alza')}else if(rv<45){score--;parts.push('RSI favorable a la baja')}
- if(m>0){score++;parts.push('MACD positivo')}else{score--;parts.push('MACD negativo')}
- if(last.close>last.open){score+=.5;parts.push('vela verde')}else if(last.close<last.open){score-=.5;parts.push('vela roja')}
- let label='ESPERAR',cls='wait';
- if(score>=2){label='SUBIR';cls='up'}else if(score<=-2){label='BAJAR';cls='down'}
- const strength=Math.round(Math.min(90,Math.abs(score)/3.5*100));
- $('signal').textContent=label;$('signal').className=cls;
- $('reason').textContent=label==='ESPERAR'?'Señales mixtas o insuficientes. '+parts.join(' · '):parts.join(' · ');
- $('strength').textContent=strength+'/100 (fuerza técnica)';$('bar').style.width=strength+'%';
- $('rsi').textContent=rv.toFixed(1);$('ema').textContent=e9>e21?'9 por encima de 21':'9 por debajo de 21';$('macd').textContent=m.toFixed(2);
- $('volume').textContent=volRatio.toFixed(2)+'× promedio';
-}
-function addCandle(k){const c={time:k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};const i=candles.findIndex(x=>x.time===c.time);if(i>=0)candles[i]=c;else{candles.push(c);candles.sort((a,b)=>a.time-b.time);if(candles.length>150)candles.shift();} $('price').textContent='$'+fmt(c.close);$('updated').textContent=new Date().toLocaleTimeString();render();}
-async function loadHistory(){const res=await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100',{cache:'no-store'});if(!res.ok)throw new Error('No se pudo cargar el historial');const rows=await res.json();candles=rows.map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));render();}
-function connect(){clearTimeout(reconnectTimer);if(socket)socket.close();status('Conectando…',false);socket=new WebSocket('wss://stream.binance.com:9443/ws/btcusdt@kline_5m');socket.onopen=()=>status('En vivo',true);socket.onmessage=e=>{lastMessage=Date.now();const d=JSON.parse(e.data);if(d.k){addCandle(d.k);status('En vivo',true);}};socket.onerror=()=>status('Problema de conexión',false);socket.onclose=()=>{status('Desconectado',false);reconnectTimer=setTimeout(connect,4000);};}
-async function start(){try{await loadHistory();connect();}catch(e){status('Error al cargar',false);$('reason').textContent='No se pudo obtener el precio. Revisa tu conexión o pulsa Reconectar.';}}
-$('reconnect').onclick=()=>{if(socket)socket.close();start();};
-start();
-setInterval(()=>{if(lastMessage&&Date.now()-lastMessage>20000)status('Datos retrasados',false);},5000);
-</script></body></html>
 
+const API="https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100";
+const WS="wss://stream.binance.com:9443/ws/btcusdt@kline_5m";
 
-  
+let candles=[];
+let socket=null;
+let reconnectTimer=null;
+let lastClosedTime=0;
+let started=false;
+
+function ema(values,period){
+ let k=2/(period+1);
+ let result=values[0];
+ for(let i=1;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function calculateRSI(values,period=7){
+ if(values.length<=period)return 50;
+ let gains=0,losses=0;
+ for(let i=values.length-period;i<values.length;i++){
+  let change=values[i]-values[i-1];
+  if(change>0)gains+=change;
+  else losses-=change;
+ }
+ if(losses===0)return 100;
+ let rs=gains/losses;
+ return 100-(100/(1+rs));
+}
+
+function calculateMACD(values){
+ let fast=ema(values,12);
+ let slow=ema(values,26);
+ return fast-slow;
+}
+
+function calculateSignal(){
+ if(candles.length<30)return;
+
+ const closes=candles.map(c=>c.close);
+ const last=candles[candles.length-1];
+
+ const e9=ema(closes,9);
+ const e21=ema(closes,21);
+ const rsi=calculateRSI(closes,7);
+ const macd=calculateMACD(closes);
+
+ let score=0;
+ let reasons=[];
+
+ if(e9>e21){
+  score+=1.5;
+  reasons.push("EMA alcista");
+ }else{
+  score-=1.5;
+  reasons.push("EMA bajista");
+ }
+
+ if(rsi>55){
+  score+=1;
+  reasons.push("RSI alcista");
+ }else if(rsi<45){
+  score-=1;
+  reasons.push("RSI bajista");
+ }
+
+ if(macd>0){
+  score+=1;
+  reasons.push("MACD positivo");
+ }else{
+  score-=1;
+  reasons.push("MACD negativo");
+ }
+
+ if(last.close>last.open){
+  score+=0.5;
+  reasons.push("Última vela verde");
+ }else if(last.close<last.open){
+  score-=0.5;
+  reasons.push("Última vela roja");
+ }
+
+ let signal="ESPERAR";
+ let cls="wait";
+
+ if(score>=2){
+  signal="SUBIR";
+  cls="up";
+ }else if(score<=-2){
+  signal="BAJAR";
+  cls="down";
+ }
+
+ let strength=Math.round(Math.min(100,Math.abs(score)/4.5*100));
+
+ $("signal").textContent=signal;
+ $("signal").className="signal "+cls;
+ $("reason").textContent=reasons.join(" · ");
+ $("strength").textContent=strength+"/100";
+ $("bar").style.width=strength+"%";
+ $("rsi").textContent=rsi.toFixed(1);
+ $("ema").textContent=e9>e21?"9 arriba de 21":"9 debajo de 21";
+ $("macd").textContent=macd.toFixed(2);
+
+ let volumes=candles.slice(-21,-1);
+ let avg=volumes.reduce((a,c)=>a+c.volume,0)/Math.max(1,volumes.length);
+ $("volume").textContent=avg>0?(last.volume/avg).toFixed(2)+"×":"--";
+
+ $("signalTime").textContent=new Date(last.closeTime).toLocaleTimeString();
+}
+
+function addClosedCandle(k){
+ const c={
+  time:Number(k.t),
+  closeTime:Number(k.T),
+  open:Number(k.o),
+  high:Number(k.h),
+  low:Number(k.l),
+  close:Number(k.c),
+  volume:Number(k.v)
+ };
+
+ let index=candles.findIndex(x=>x.time===c.time);
+
+ if(index>=0)candles[index]=c;
+ else candles.push(c);
+
+ candles.sort((a,b)=>a.time-b.time);
+
+ if(candles.length>150)candles.shift();
+
+ if(c.closeTime>lastClosedTime){
+  lastClosedTime=c.closeTime;
+  calculateSignal();
+ }
+}
+
+async function loadHistory(){
+ const response=await fetch(API,{cache:"no-store"});
+ if(!response.ok)throw new Error("Error de Binance");
+
+ const rows=await response.json();
+
+ const now=Date.now();
+
+ candles=rows
+  .filter(k=>Number(k[6])<now)
+  .map(k=>({
+   time:Number(k[0]),
+   closeTime:Number(k[6]),
+   open:Number(k[1]),
+   high:Number(k[2]),
+   low:Number(k[3]),
+   close:Number(k[4]),
+   volume:Number(k[5])
+  }));
+
+ if(candles.length<30)throw new Error("Faltan velas");
+
+ lastClosedTime=candles[candles.length-1].closeTime;
+ calculateSignal();
+
+ $("connection").textContent="Historial cargado";
+}
+
+function connect(){
+ clearTimeout(reconnectTimer);
+
+ if(socket){
+  socket.onclose=null;
+  socket.close();
+ }
+
+ $("connection").textContent="Conectando...";
+
+ socket=new WebSocket(WS);
+
+ socket.onopen=()=>{
+  $("connection").textContent="En vivo";
+ };
+
+ socket.onmessage=event=>{
+  const data=JSON.parse(event.data);
+  if(!data.k)return;
+
+  const k=data.k;
+
+  $("price").textContent="$"+Number(k.c).toLocaleString("en-US",{
+   minimumFractionDigits:2,
+   maximumFractionDigits:2
+  });
+
+  $("connection").textContent="En vivo";
+
+  // Solo calculamos una nueva señal cuando Binance confirma
+  // que la vela de cinco minutos ya cerró.
+  if(k.x===true){
+   addClosedCandle(k);
+  }
+ };
+
+ socket.onerror=()=>{
+  $("connection").textContent="Problema de conexión";
+ };
+
+ socket.onclose=()=>{
+  $("connection").textContent="Desconectado";
+  reconnectTimer=setTimeout(connect,4000);
+ };
+}
+
+async function start(){
+ try{
+  $("connection").textContent="Cargando historial...";
+  await loadHistory();
+
+  if(!started){
+   connect();
+   started=true;
+  }else if(!socket||socket.readyState!==WebSocket.OPEN){
+   connect();
+  }
+
+ }catch(error){
+  $("connection").textContent="Error de datos";
+  $("reason").textContent=error.message;
+ }
+}
+
+function updateCountdown(){
+ const now=Date.now();
+ const next=(Math.floor(now/300000)+1)*300000;
+ const seconds=Math.max(0,Math.floor((next-now)/1000));
+
+ const minutes=String(Math.floor(seconds/60)).padStart(2,"0");
+ const secs=String(seconds%60).padStart(2,"0");
+
+ $("countdown").textContent=minutes+":"+secs;
+}
+
+$("refresh").onclick=start;
+
+start();
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+</script>
+</body>
+</html>
