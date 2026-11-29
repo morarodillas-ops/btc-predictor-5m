@@ -52,6 +52,40 @@ button:active{opacity:.8}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top
     <div class="kpi"><span>Presión bajista</span><b id="bear">—</b></div>
    </div>
   </div>
+
+  <div class="card wide" id="analystCard">
+   <div class="top"><b>Analista inteligente BTC</b><span class="pill" id="marketRegime">Analizando mercado…</span></div>
+   <div class="kpis">
+    <div class="kpi"><span>Contexto 1 minuto</span><b id="tf1">—</b></div>
+    <div class="kpi"><span>Contexto 5 minutos</span><b id="tf5">—</b></div>
+    <div class="kpi"><span>Contexto 15 minutos</span><b id="tf15">—</b></div>
+   </div>
+   <p id="analystDecision" style="font-size:18px;font-weight:800;margin:14px 0 5px">Reuniendo contexto…</p>
+   <p class="notice" id="analystText">El analista explicará qué factores apoyan o contradicen la señal.</p>
+   <p class="notice" id="riskWarning">Riesgos: evaluando volatilidad y posibles movimientos falsos…</p>
+  </div>
+
+  <div class="card wide">
+   <div class="top"><b>Lectura avanzada del mercado</b><span class="pill" id="structureStatus">Calculando estructura…</span></div>
+   <div class="kpis">
+    <div class="kpi"><span>Resistencia cercana</span><b id="resistance">—</b></div>
+    <div class="kpi"><span>Soporte cercano</span><b id="support">—</b></div>
+    <div class="kpi"><span>Estructura</span><b id="structure">—</b></div>
+    <div class="kpi"><span>Liquidez / barrida</span><b id="liquidity">—</b></div>
+    <div class="kpi"><span>Ruptura falsa</span><b id="fakeout">—</b></div>
+    <div class="kpi"><span>Divergencia</span><b id="divergence">—</b></div>
+   </div>
+   <p class="notice" id="structureExplanation">Los niveles y patrones se estiman con velas recientes; no representan el libro completo de órdenes.</p>
+  </div>
+  <div class="card wide">
+   <div class="top"><b>Control estadístico del analista</b><span class="pill" id="sampleCount">0 muestras</span></div>
+   <div class="kpis">
+    <div class="kpi"><span>Acierto histórico guardado</span><b id="learnedRate">—</b></div>
+    <div class="kpi"><span>Señales evaluadas</span><b id="learnedTotal">0</b></div>
+    <div class="kpi"><span>Modo</span><b>Conservador</b></div>
+   </div>
+   <p class="notice">Guarda resultados localmente en este navegador. La estadística se acumula con el uso; no es entrenamiento de un modelo de IA ni garantiza que el siguiente movimiento se repita.</p>
+  </div>
   <div class="card wide">
    <b>Indicadores técnicos</b>
    <table><thead><tr><th>Indicador</th><th>Lectura</th><th>Interpretación</th></tr></thead><tbody id="indicators">
@@ -78,12 +112,128 @@ button:active{opacity:.8}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let candles=[],live=null,ws=null,closedSeen=null,history=[],currentSignal='ESPERAR',pendingSignal='ESPERAR';
+let candles=[],live=null,ws=null,closedSeen=null,history=[],currentSignal='ESPERAR',pendingSignal='ESPERAR',tf1Data=[],tf15Data=[],lastContextFetch=0,storedResults=[];
 const fmt=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function ema(values,period){let k=2/(period+1),out=[],e=values[0];for(let i=0;i<values.length;i++){e=i===0?values[i]:values[i]*k+e*(1-k);out.push(e)}return out}
 function rsi(values,p=14){if(values.length<p+1)return 50;let gains=0,loss=0;for(let i=values.length-p;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)gains+=d;else loss-=d}return loss===0?100:100-100/(1+(gains/p)/(loss/p))}
 function macd(values){let a=ema(values,12),b=ema(values,26),m=values.map((_,i)=>a[i]-b[i]),s=ema(m,9);return m[m.length-1]-s[s.length-1]}
 function adxApprox(cs,p=14){if(cs.length<p+2)return 0;let plus=0,minus=0,tr=0;for(let i=cs.length-p;i<cs.length;i++){let c=cs[i],prev=cs[i-1];let up=c.h-prev.h,dn=prev.l-c.l;if(up>dn&&up>0)plus+=up;if(dn>up&&dn>0)minus+=dn;tr+=Math.max(c.h-c.l,Math.abs(c.h-prev.c),Math.abs(c.l-prev.c))}return tr?Math.abs(plus-minus)/(plus+minus||1)*100:0}
+
+function trendLabel(arr){
+ if(!arr||arr.length<30)return 'Sin datos';
+ const c=arr.map(x=>x.c),a=ema(c,9).at(-1),b=ema(c,21).at(-1),last=c.at(-1);
+ const gap=Math.abs(a-b)/last*100;
+ if(gap<0.025)return 'Lateral';
+ return a>b?'Alcista':'Bajista';
+}
+async function refreshContexts(){
+ try{
+  const [a,b]=await Promise.all([
+   fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=80').then(r=>r.json()),
+   fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=80').then(r=>r.json())
+  ]);
+  tf1Data=a.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+  tf15Data=b.map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+  lastContextFetch=Date.now();
+  analyzeContext();
+ }catch(e){
+  $('analystText').textContent='No se pudo actualizar el contexto de 1m/15m. La señal principal sigue usando los datos de 5m.';
+ }
+}
+function analyzeContext(){
+ if(!live||candles.length<50)return;
+ const t1=trendLabel(tf1Data),t5=trendLabel([...candles,live]),t15=trendLabel(tf15Data);
+ $('tf1').textContent=t1;$('tf5').textContent=t5;$('tf15').textContent=t15;
+ const trends=[t1,t5,t15],up=trends.filter(x=>x==='Alcista').length,down=trends.filter(x=>x==='Bajista').length;
+ let regime='Mercado mixto';
+ if(up===3)regime='Tendencia alcista alineada';
+ else if(down===3)regime='Tendencia bajista alineada';
+ else if(up===0&&down===0)regime='Mercado lateral';
+ $('marketRegime').textContent=regime;
+ const sig=currentSignal;
+ let decision='El analista recomienda ESPERAR';
+ if(sig==='SUBIR'&&up>=2)decision='El analista ve condiciones favorables para SUBIR';
+ else if(sig==='BAJAR'&&down>=2)decision='El analista ve condiciones favorables para BAJAR';
+ else if(sig!=='ESPERAR')decision='La señal de 5m no tiene confirmación suficiente';
+ $('analystDecision').textContent=decision;
+ const agree= sig==='SUBIR'?up:sig==='BAJAR'?down:0;
+ let reasons=[];
+ reasons.push('Tendencia: 1m '+t1+', 5m '+t5+', 15m '+t15+'.');
+ if(sig==='SUBIR')reasons.push('Los indicadores de 5m favorecen el impulso alcista.');
+ else if(sig==='BAJAR')reasons.push('Los indicadores de 5m favorecen el impulso bajista.');
+ else reasons.push('Los indicadores de 5m no muestran una ventaja técnica clara.');
+ reasons.push(agree>=2?'Hay confirmación de al menos dos temporalidades.':'Falta alineación entre temporalidades; una entrada ahora sería más débil.');
+ $('analystText').textContent=reasons.join(' ');
+ const rsiRow= $('indicators').innerText;
+ const atrText=$('atr').textContent,volText=$('rvol').textContent;
+ let risks=[];
+ if(parseFloat(atrText)>0.30)risks.push('volatilidad elevada');
+ if(parseFloat(volText)<0.65)risks.push('volumen bajo');
+ if((t1==='Alcista'&&t15==='Bajista')||(t1==='Bajista'&&t15==='Alcista'))risks.push('conflicto entre 1m y 15m');
+ if(sig==='ESPERAR')risks.push('sin señal operable');
+ $('riskWarning').textContent=risks.length?'Advertencias: '+risks.join('; ')+'.':'Riesgos detectados: no hay una alerta destacada; esto no elimina el riesgo de pérdida.';
+}
+
+
+function nearestStructure(){
+ const a=candles.slice(-30);
+ if(a.length<20||!live)return null;
+ const highs=a.map(x=>x.h),lows=a.map(x=>x.l);
+ const resistance=Math.max(...highs),support=Math.min(...lows);
+ const recentHigh=Math.max(...highs.slice(-8)),recentLow=Math.min(...lows.slice(-8));
+ const prevHigh=Math.max(...highs.slice(0,-8)),prevLow=Math.min(...lows.slice(0,-8));
+ const sweptHigh=live.h>prevHigh&&live.c<prevHigh;
+ const sweptLow=live.l<prevLow&&live.c>prevLow;
+ const falseUp=live.h>recentHigh&&live.c<recentHigh;
+ const falseDown=live.l<recentLow&&live.c>recentLow;
+ const rsiNow=rsi([...candles,live].map(x=>x.c));
+ const older=candles.slice(-9,-1);
+ const olderRsi=rsi(candles.slice(0,-1).map(x=>x.c));
+ let divergence='No clara';
+ if(older.length>=7){
+  const oldHigh=Math.max(...older.map(x=>x.h)),oldLow=Math.min(...older.map(x=>x.l));
+  const oldRsi=rsi(candles.slice(0,-1).map(x=>x.c));
+  if(live.h>oldHigh&&rsiNow<oldRsi-3)divergence='Bajista posible';
+  else if(live.l<oldLow&&rsiNow>oldRsi+3)divergence='Alcista posible';
+ }
+ let structure='Rango';
+ if(recentHigh>prevHigh&&recentLow>prevLow)structure='Máximos/mínimos crecientes';
+ else if(recentHigh<prevHigh&&recentLow<prevLow)structure='Máximos/mínimos decrecientes';
+ return {resistance,support,sweptHigh,sweptLow,falseUp,falseDown,divergence,structure,rsiNow};
+}
+function renderStructure(){
+ const s=nearestStructure();if(!s)return;
+ $('resistance').textContent='$'+fmt(s.resistance);
+ $('support').textContent='$'+fmt(s.support);
+ $('structure').textContent=s.structure;
+ $('liquidity').textContent=s.sweptHigh?'Barrida arriba':s.sweptLow?'Barrida abajo':'Sin barrida clara';
+ $('fakeout').textContent=s.falseUp?'Ruptura arriba rechazada':s.falseDown?'Ruptura abajo rechazada':'No detectada';
+ $('divergence').textContent=s.divergence;
+ const flags=[];
+ if(s.sweptHigh)flags.push('posible barrida de máximos');
+ if(s.sweptLow)flags.push('posible barrida de mínimos');
+ if(s.falseUp||s.falseDown)flags.push('posible ruptura falsa');
+ if(s.divergence!=='No clara')flags.push('divergencia '+s.divergence.toLowerCase());
+ $('structureStatus').textContent=flags.length?'Patrón de precaución':'Estructura normal';
+ $('structureExplanation').textContent=flags.length?'Precaución: '+flags.join(', ')+'. El analista reduce la confianza y exige confirmación adicional.':'No hay una barrida o divergencia evidente en las velas revisadas. Los niveles son aproximaciones calculadas con máximos y mínimos recientes.';
+ return s;
+}
+function loadStored(){
+ try{storedResults=JSON.parse(localStorage.getItem('btcPredictorResultsV4')||'[]');if(!Array.isArray(storedResults))storedResults=[];}catch(e){storedResults=[];}
+ renderStored();
+}
+function saveStored(item){
+ storedResults.unshift(item);storedResults=storedResults.slice(0,300);
+ try{localStorage.setItem('btcPredictorResultsV4',JSON.stringify(storedResults));}catch(e){}
+ renderStored();
+}
+function renderStored(){
+ const n=storedResults.length,w=storedResults.filter(x=>x.ok).length;
+ $('sampleCount').textContent=n+' muestras';
+ $('learnedTotal').textContent=n;
+ $('learnedRate').textContent=n?(w/n*100).toFixed(1)+'%':'—';
+}
+
 function calc(){
  if(!live||candles.length<55)return;
  const all=[...candles,live],cl=all.map(x=>x.c),last=live.c;
@@ -103,9 +253,19 @@ function calc(){
  if(vol>1.1){if(live.c>live.o)bull++;else if(live.c<live.o)bear++}
  const total=bull+bear,edge=Math.abs(bull-bear),score=Math.round(edge/Math.max(total,1)*100);
  let sig='ESPERAR',why='Señales mixtas: mejor no entrar';
- if(edge>=5&&score>=55&&adx>=12){sig=bull>bear?'SUBIR':'BAJAR';why='Tendencia y momentum coinciden';}
- else if(adx<12)why='Tendencia débil (ADX bajo)';
- currentSignal=sig; $('signal').textContent=sig;$('signal').className='signal '+(sig==='SUBIR'?'up':sig==='BAJAR'?'down':'wait');
+ const structure=nearestStructure();
+ const alignedBull=tf1Data.length&&tf15Data.length&&trendLabel(tf1Data)==='Alcista'&&trendLabel(tf15Data)!=='Bajista';
+ const alignedBear=tf1Data.length&&tf15Data.length&&trendLabel(tf1Data)==='Bajista'&&trendLabel(tf15Data)!=='Alcista';
+ const structuralRisk=structure&&(structure.falseUp||structure.falseDown||structure.sweptHigh||structure.sweptLow||structure.divergence!=='No clara');
+ if(edge>=7&&score>=65&&adx>=16&&vol>=0.75){
+  if(bull>bear&&alignedBull&&r<70&&!(structure&&(structure.falseUp||structure.sweptHigh||structure.divergence==='Bajista posible'))){sig='SUBIR';why='Momentum, tendencia y temporalidades acompañan';}
+  else if(bear>bull&&alignedBear&&r>30&&!(structure&&(structure.falseDown||structure.sweptLow||structure.divergence==='Alcista posible'))){sig='BAJAR';why='Momentum, tendencia y temporalidades acompañan';}
+  else why='Falta confirmación entre temporalidades o hay una alerta estructural';
+ }else if(adx<16)why='Tendencia débil: ADX insuficiente';
+ else if(vol<0.75)why='Volumen bajo: no confirma el movimiento';
+ else why='La fuerza técnica no alcanza el filtro conservador';
+ if(structuralRisk&&sig!=='ESPERAR'){sig='ESPERAR';why='Patrón de riesgo detectado: se cancela la entrada';}
+ currentSignal=sig; $('signal').textContent=sig; if(Date.now()-lastContextFetch<30000)analyzeContext();$('signal').className='signal '+(sig==='SUBIR'?'up':sig==='BAJAR'?'down':'wait');
  $('reason').textContent=why;$('score').textContent=score;$('strength').style.width=score+'%';
  $('bull').textContent=bull;$('bear').textContent=bear;$('price').textContent='$'+fmt(last);
  $('change').textContent='Vela actual: '+(live.c>=live.o?'+':'')+fmt(live.c-live.o)+' USDT';
@@ -118,7 +278,7 @@ function calc(){
  ['Bollinger',last>upper?'Sobre banda superior':last<lower?'Bajo banda inferior':last>mid?'Sobre media':'Bajo media','Bandas de 20 periodos'],
  ['Volumen relativo',vol.toFixed(2)+'×',vol>1.2?'Volumen elevado':'Volumen normal/bajo'],
  ['ATR %',atrp.toFixed(3)+'%','Volatilidad de la vela']
- ].map(a=>'<tr><td>'+a[0]+'</td><td><b>'+a[1]+'</b></td><td>'+a[2]+'</td></tr>').join('');
+ ].map(a=>'<tr><td>'+a[0]+'</td><td><b>'+a[1]+'</b></td><td>'+a[2]+'</td></tr>').join(''); renderStructure();
  $('updated').textContent='Última actualización: '+new Date().toLocaleTimeString();
 }
 function recordClosed(c){
@@ -126,7 +286,7 @@ function recordClosed(c){
  if(pendingSignal!=='ESPERAR'){
   const ok=(pendingSignal==='SUBIR'&&c.c>c.o)||(pendingSignal==='BAJAR'&&c.c<c.o);
   history.unshift({time:new Date(c.t).toLocaleTimeString(),sig:pendingSignal,ok});
-  history=history.slice(0,100);renderHistory();
+  history=history.slice(0,100);renderHistory();saveStored({time:c.t,sig:pendingSignal,ok});
  }
  pendingSignal=currentSignal;
  closedSeen=c.t;
@@ -162,10 +322,10 @@ function timer(){
 }
 async function start(){
  $('connection').textContent='Cargando datos…';
- try{await load();calc();connect();}catch(e){$('connection').textContent='Error cargando datos';}
+ try{await load();calc();refreshContexts();connect();}catch(e){$('connection').textContent='Error cargando datos';}
 }
 $('reconnect').onclick=()=>start();
-$('clear').onclick=()=>{history=[];renderHistory()};
-setInterval(timer,250);setInterval(()=>{if(live)calc()},1000);start();
+$('clear').onclick=()=>{history=[];storedResults=[];try{localStorage.removeItem('btcPredictorResultsV4')}catch(e){}renderHistory();renderStored()};
+loadStored();setInterval(timer,250);setInterval(()=>{if(live){calc();if(Date.now()-lastContextFetch>30000)refreshContexts();}},1000);start();
 </script>
 </body></html>
