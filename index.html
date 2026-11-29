@@ -3,323 +3,277 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101827">
-<title>BTC Predictor 5 minutos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTC Predictor PRO 5m</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:18px;background:#0b1220;color:#edf3fb;font-family:Arial,sans-serif}
-main{max-width:550px;margin:auto}
+body{margin:0;padding:16px;background:#0b1220;color:#edf3fb;font-family:Arial,sans-serif}
+main{max-width:580px;margin:auto}
 h1{text-align:center;font-size:24px}
-.card{background:#172337;border:1px solid #29364b;border-radius:15px;padding:17px;margin:14px 0}
+.card{background:#172337;border:1px solid #29364b;border-radius:15px;padding:16px;margin:13px 0}
 .muted{color:#9aabc2;font-size:13px}
-.price{font-size:31px;font-weight:bold;margin:8px 0}
-.signal{text-align:center;font-size:36px;font-weight:bold;margin:15px 0}
+.price{font-size:30px;font-weight:bold;margin:8px 0}
+.signal{text-align:center;font-size:36px;font-weight:bold;margin:14px}
 .up{color:#27c58b}.down{color:#ff6577}.wait{color:#f3c969}
-.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #29364b}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #29364b}
 .row:last-child{border:0}
 button{width:100%;padding:13px;border:0;border-radius:9px;background:#315eaa;color:white;font-size:16px;margin-top:12px}
-.note{font-size:12px;line-height:1.6;color:#9aabc2}
-.bar{height:8px;background:#29364b;border-radius:10px;overflow:hidden;margin-top:10px}
+.bar{height:8px;background:#29364b;border-radius:10px;overflow:hidden;margin-top:9px}
 .bar span{display:block;height:100%;width:0;background:#7e9bd1}
+.note{font-size:12px;line-height:1.6;color:#9aabc2}
 </style>
 </head>
 <body>
 <main>
-
-<h1>₿ BTC Predictor · 5 minutos</h1>
-
+<h1>₿ BTC Predictor PRO</h1>
 <div class="card">
- <div class="muted">PRECIO BTC / USDT</div>
+ <div class="muted">BTC / USDT · BINANCE</div>
  <div class="price" id="price">Cargando...</div>
  <div class="muted">Conexión: <span id="connection">Conectando...</span></div>
 </div>
-
 <div class="card">
- <div class="muted">SEÑAL PARA LA PRÓXIMA VELA</div>
+ <div class="muted">SEÑAL PARA LA PRÓXIMA VELA DE 5 MINUTOS</div>
  <div id="signal" class="signal wait">ESPERAR</div>
- <div class="muted" id="reason">Esperando datos...</div>
- <div class="row">
-  <span>Fuerza técnica</span>
-  <b id="strength">--</b>
- </div>
+ <div class="muted" id="reason">Analizando mercado...</div>
+ <div class="row"><span>Fuerza técnica</span><b id="strength">--</b></div>
  <div class="bar"><span id="bar"></span></div>
- <div class="row">
-  <span>Última señal calculada</span>
-  <b id="signalTime">--</b>
- </div>
+ <div class="row"><span>Próximo cierre</span><b id="countdown">--:--</b></div>
+ <div class="row"><span>Hora de señal</span><b id="signalTime">--</b></div>
 </div>
-
 <div class="card">
- <div class="row"><span>RSI (7)</span><b id="rsi">--</b></div>
- <div class="row"><span>EMA 9 / EMA 21</span><b id="ema">--</b></div>
- <div class="row"><span>MACD</span><b id="macd">--</b></div>
- <div class="row"><span>Volumen</span><b id="volume">--</b></div>
+ <div class="row"><span>RSI (14)</span><b id="rsi">--</b></div>
+ <div class="row"><span>EMA 9 / 21 / 50</span><b id="ema">--</b></div>
+ <div class="row"><span>MACD histograma</span><b id="macd">--</b></div>
+ <div class="row"><span>ADX (14)</span><b id="adx">--</b></div>
+ <div class="row"><span>Bollinger</span><b id="bb">--</b></div>
+ <div class="row"><span>Volumen relativo</span><b id="volume">--</b></div>
+ <div class="row"><span>ATR %</span><b id="atr">--</b></div>
 </div>
-
 <div class="card">
- <div class="muted">PRÓXIMO CIERRE DE 5 MINUTOS</div>
- <div class="price" id="countdown">--:--</div>
- <div class="muted">La señal no cambia mientras se forma la vela actual.</div>
+ <h3>Prueba histórica · últimas 500 velas</h3>
+ <div class="row"><span>Señales evaluadas</span><b id="tested">--</b></div>
+ <div class="row"><span>Aciertos históricos</span><b id="accuracy">--</b></div>
+ <div class="row"><span>SUBIR acertadas</span><b id="upStats">--</b></div>
+ <div class="row"><span>BAJAR acertadas</span><b id="downStats">--</b></div>
+ <div class="muted" id="backtestNote">Calculando resultados...</div>
  <button id="refresh">Actualizar datos</button>
 </div>
-
 <div class="card note">
- <b>IMPORTANTE:</b> indicador experimental. La fuerza técnica no es una probabilidad de éxito. Ningún indicador garantiza acertar el movimiento de BTC. No realiza operaciones y no necesita claves privadas de Binance.
+<b>Importante:</b> la tasa histórica no garantiza resultados futuros. La fuerza técnica no es una probabilidad. El sistema no opera ni necesita claves privadas. Prueba primero en modo simulado.
 </div>
-
 </main>
-
 <script>
 const $=id=>document.getElementById(id);
-
-const API="https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=100";
+const API="https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=1000";
 const WS="wss://stream.binance.com:9443/ws/btcusdt@kline_5m";
+let candles=[],socket=null,reconnectTimer=null,lastClosed=0,busy=false;
 
-let candles=[];
-let socket=null;
-let reconnectTimer=null;
-let lastClosedTime=0;
-let started=false;
-
-function ema(values,period){
- let k=2/(period+1);
- let result=values[0];
- for(let i=1;i<values.length;i++){
-  result=values[i]*k+result*(1-k);
- }
- return result;
+function ema(a,p){
+ if(!a.length)return 0;
+ const k=2/(p+1);let v=a[0];
+ for(let i=1;i<a.length;i++)v=a[i]*k+v*(1-k);
+ return v;
 }
-
-function calculateRSI(values,period=7){
- if(values.length<=period)return 50;
- let gains=0,losses=0;
- for(let i=values.length-period;i<values.length;i++){
-  let change=values[i]-values[i-1];
-  if(change>0)gains+=change;
-  else losses-=change;
+function rsi(a,p=14){
+ if(a.length<=p)return 50;
+ let g=0,l=0;
+ for(let i=a.length-p;i<a.length;i++){
+  const d=a[i]-a[i-1];
+  if(d>0)g+=d;else l-=d;
  }
- if(losses===0)return 100;
- let rs=gains/losses;
- return 100-(100/(1+rs));
+ if(l===0)return 100;
+ return 100-100/(1+g/l);
 }
-
-function calculateMACD(values){
- let fast=ema(values,12);
- let slow=ema(values,26);
- return fast-slow;
+function macdHistogram(a){
+ const fast=[],slow=[];
+ for(let i=0;i<a.length;i++){
+  fast.push(ema(a.slice(0,i+1),12));
+  slow.push(ema(a.slice(0,i+1),26));
+ }
+ const line=fast.map((v,i)=>v-slow[i]);
+ return line[line.length-1]-ema(line,9);
 }
+function adx(data,p=14){
+ if(data.length<p*2+2)return {adx:0,plus:0,minus:0};
+ const trs=[],pdm=[],mdm=[];
+ for(let i=1;i<data.length;i++){
+  const c=data[i],prev=data[i-1];
+  trs.push(Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close)));
+  const up=c.high-prev.high,down=prev.low-c.low;
+  pdm.push(up>down&&up>0?up:0);
+  mdm.push(down>up&&down>0?down:0);
+ }
+ const dx=[];
+ for(let i=p-1;i<trs.length;i++){
+  const tr=trs.slice(i-p+1,i+1).reduce((a,b)=>a+b,0);
+  const plus=pdm.slice(i-p+1,i+1).reduce((a,b)=>a+b,0);
+  const minus=mdm.slice(i-p+1,i+1).reduce((a,b)=>a+b,0);
+  const pi=tr?100*plus/tr:0,mi=tr?100*minus/tr:0;
+  dx.push({value:pi+mi?100*Math.abs(pi-mi)/(pi+mi):0,plus:pi,minus:mi});
+ }
+ const recent=dx.slice(-p);
+ return {
+  adx:recent.reduce((a,b)=>a+b.value,0)/recent.length,
+  plus:dx[dx.length-1].plus,
+  minus:dx[dx.length-1].minus
+ };
+}
+function bollinger(a,p=20){
+ const x=a.slice(-p),mean=x.reduce((s,v)=>s+v,0)/x.length;
+ const variance=x.reduce((s,v)=>s+(v-mean)**2,0)/x.length;
+ const sd=Math.sqrt(variance);
+ return {mid:mean,upper:mean+2*sd,lower:mean-2*sd};
+}
+function atrPercent(data,p=14){
+ const x=data.slice(-(p+1));if(x.length<2)return 0;
+ let sum=0;
+ for(let i=1;i<x.length;i++){
+  const c=x[i],prev=x[i-1];
+  sum+=Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close));
+ }
+ return sum/(x.length-1)/x[x.length-1].close*100;
+}
+function analyze(data){
+ if(data.length<60)return null;
+ const closes=data.map(c=>c.close),last=data[data.length-1];
+ const e9=ema(closes,9),e21=ema(closes,21),e50=ema(closes,50);
+ const rv=rsi(closes),mh=macdHistogram(closes);
+ const dx=adx(data),bb=bollinger(closes),atr=atrPercent(data);
+ const prior=data.slice(-21,-1);
+ const avg=prior.reduce((s,c)=>s+c.volume,0)/Math.max(1,prior.length);
+ const vol=avg?last.volume/avg:0;
+ let score=0,parts=[];
+ let direction=0;
 
-function calculateSignal(){
- if(candles.length<30)return;
+ if(e9>e21&&e21>e50){score+=1.5;parts.push("Tendencia EMA alcista");}
+ else if(e9<e21&&e21<e50){score-=1.5;parts.push("Tendencia EMA bajista");}
+ else if(e9>e21){score+=0.5;parts.push("EMA parcialmente alcista");}
+ else if(e9<e21){score-=0.5;parts.push("EMA parcialmente bajista");}
 
- const closes=candles.map(c=>c.close);
- const last=candles[candles.length-1];
+ if(mh>0){score+=1;parts.push("MACD positivo");}
+ else if(mh<0){score-=1;parts.push("MACD negativo");}
 
- const e9=ema(closes,9);
- const e21=ema(closes,21);
- const rsi=calculateRSI(closes,7);
- const macd=calculateMACD(closes);
+ if(rv>=52&&rv<68){score+=1;parts.push("RSI alcista");}
+ else if(rv<=48&&rv>32){score-=1;parts.push("RSI bajista");}
 
- let score=0;
- let reasons=[];
+ if(dx.adx>=20){
+  if(dx.plus>dx.minus){score+=1;parts.push("ADX confirma compradores");}
+  else if(dx.minus>dx.plus){score-=1;parts.push("ADX confirma vendedores");}
+ }else parts.push("Tendencia débil (ADX)");
 
- if(e9>e21){
-  score+=1.5;
-  reasons.push("EMA alcista");
- }else{
-  score-=1.5;
-  reasons.push("EMA bajista");
+ if(last.close>bb.mid){score+=0.5;parts.push("Precio sobre Bollinger media");}
+ else if(last.close<bb.mid){score-=0.5;parts.push("Precio bajo Bollinger media");}
+
+ if(vol>=1.1){
+  if(score>0)score+=0.5;
+  else if(score<0)score-=0.5;
+  parts.push("Volumen elevado");
  }
 
- if(rsi>55){
-  score+=1;
-  reasons.push("RSI alcista");
- }else if(rsi<45){
-  score-=1;
-  reasons.push("RSI bajista");
- }
+ if(score>=3.5)direction=1;
+ else if(score<=-3.5)direction=-1;
 
- if(macd>0){
-  score+=1;
-  reasons.push("MACD positivo");
- }else{
-  score-=1;
-  reasons.push("MACD negativo");
- }
+ // Evita señales si la tendencia no tiene fuerza o la volatilidad es extrema.
+ if(dx.adx<18||vol<0.75||atr>1.2)direction=0;
 
- if(last.close>last.open){
-  score+=0.5;
-  reasons.push("Última vela verde");
- }else if(last.close<last.open){
-  score-=0.5;
-  reasons.push("Última vela roja");
- }
-
- let signal="ESPERAR";
- let cls="wait";
-
- if(score>=2){
-  signal="SUBIR";
-  cls="up";
- }else if(score<=-2){
-  signal="BAJAR";
-  cls="down";
- }
-
- let strength=Math.round(Math.min(100,Math.abs(score)/4.5*100));
-
- $("signal").textContent=signal;
+ const label=direction===1?"SUBIR":direction===-1?"BAJAR":"ESPERAR";
+ return {label,score,rv,e9,e21,e50,mh,dx,bb,atr,vol,parts,last};
+}
+function showAnalysis(a){
+ if(!a)return;
+ const cls=a.label==="SUBIR"?"up":a.label==="BAJAR"?"down":"wait";
+ $("signal").textContent=a.label;
  $("signal").className="signal "+cls;
- $("reason").textContent=reasons.join(" · ");
+ $("reason").textContent=a.parts.join(" · ");
+ const strength=Math.round(Math.min(100,Math.abs(a.score)/5*100));
  $("strength").textContent=strength+"/100";
  $("bar").style.width=strength+"%";
- $("rsi").textContent=rsi.toFixed(1);
- $("ema").textContent=e9>e21?"9 arriba de 21":"9 debajo de 21";
- $("macd").textContent=macd.toFixed(2);
-
- let volumes=candles.slice(-21,-1);
- let avg=volumes.reduce((a,c)=>a+c.volume,0)/Math.max(1,volumes.length);
- $("volume").textContent=avg>0?(last.volume/avg).toFixed(2)+"×":"--";
-
- $("signalTime").textContent=new Date(last.closeTime).toLocaleTimeString();
+ $("rsi").textContent=a.rv.toFixed(1);
+ $("ema").textContent=a.e9>a.e21&&a.e21>a.e50?"9 > 21 > 50":a.e9<a.e21&&a.e21<a.e50?"9 < 21 < 50":"Mixtas";
+ $("macd").textContent=a.mh.toFixed(2);
+ $("adx").textContent=a.dx.adx.toFixed(1);
+ $("bb").textContent=a.last.close>a.bb.upper?"Sobre banda superior":a.last.close<a.bb.lower?"Bajo banda inferior":a.last.close>a.bb.mid?"Sobre media":"Bajo media";
+ $("volume").textContent=a.vol.toFixed(2)+"×";
+ $("atr").textContent=a.atr.toFixed(3)+"%";
+ $("signalTime").textContent=new Date(a.last.closeTime).toLocaleTimeString();
 }
-
-function addClosedCandle(k){
- const c={
-  time:Number(k.t),
-  closeTime:Number(k.T),
-  open:Number(k.o),
-  high:Number(k.h),
-  low:Number(k.l),
-  close:Number(k.c),
-  volume:Number(k.v)
- };
-
- let index=candles.findIndex(x=>x.time===c.time);
-
- if(index>=0)candles[index]=c;
- else candles.push(c);
-
+function backtest(){
+ const start=Math.max(60,candles.length-501);
+ let total=0,wins=0,up=0,upWins=0,down=0,downWins=0;
+ for(let i=start;i<candles.length-1;i++){
+  const a=analyze(candles.slice(0,i+1));
+  if(!a||a.label==="ESPERAR")continue;
+  const next=candles[i+1];
+  const correct=a.label==="SUBIR"?next.close>candles[i].close:next.close<candles[i].close;
+  total++;if(correct)wins++;
+  if(a.label==="SUBIR"){up++;if(correct)upWins++;}
+  else{down++;if(correct)downWins++;}
+ }
+ $("tested").textContent=total;
+ $("accuracy").textContent=total?(wins/total*100).toFixed(1)+"%":"Sin señales";
+ $("upStats").textContent=up?upWins+"/"+up+" ("+(upWins/up*100).toFixed(1)+"%)":"--";
+ $("downStats").textContent=down?downWins+"/"+down+" ("+(downWins/down*100).toFixed(1)+"%)":"--";
+ $("backtestNote").textContent=total<30?"Muestra pequeña: no saques conclusiones todavía.":"Resultado histórico simulado; no predice el futuro.";
+}
+function addClosed(k){
+ const c={time:+k.t,closeTime:+k.T,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+ const i=candles.findIndex(x=>x.time===c.time);
+ if(i>=0)candles[i]=c;else candles.push(c);
  candles.sort((a,b)=>a.time-b.time);
-
- if(candles.length>150)candles.shift();
-
- if(c.closeTime>lastClosedTime){
-  lastClosedTime=c.closeTime;
-  calculateSignal();
+ if(candles.length>1000)candles.shift();
+ if(c.closeTime>lastClosed){
+  lastClosed=c.closeTime;
+  const a=analyze(candles);
+  showAnalysis(a);backtest();
  }
 }
-
-async function loadHistory(){
- const response=await fetch(API,{cache:"no-store"});
- if(!response.ok)throw new Error("Error de Binance");
-
- const rows=await response.json();
-
- const now=Date.now();
-
- candles=rows
-  .filter(k=>Number(k[6])<now)
-  .map(k=>({
-   time:Number(k[0]),
-   closeTime:Number(k[6]),
-   open:Number(k[1]),
-   high:Number(k[2]),
-   low:Number(k[3]),
-   close:Number(k[4]),
-   volume:Number(k[5])
-  }));
-
- if(candles.length<30)throw new Error("Faltan velas");
-
- lastClosedTime=candles[candles.length-1].closeTime;
- calculateSignal();
-
+async function load(){
+ const r=await fetch(API,{cache:"no-store"});
+ if(!r.ok)throw Error("Binance no respondió");
+ const rows=await r.json(),now=Date.now();
+ candles=rows.filter(k=>+k[6]<now).map(k=>({
+  time:+k[0],closeTime:+k[6],open:+k[1],high:+k[2],
+  low:+k[3],close:+k[4],volume:+k[5]
+ }));
+ if(candles.length<100)throw Error("Historial insuficiente");
+ lastClosed=candles[candles.length-1].closeTime;
+ showAnalysis(analyze(candles));backtest();
  $("connection").textContent="Historial cargado";
 }
-
 function connect(){
  clearTimeout(reconnectTimer);
-
- if(socket){
-  socket.onclose=null;
-  socket.close();
- }
-
+ if(socket){socket.onclose=null;socket.close();}
  $("connection").textContent="Conectando...";
-
  socket=new WebSocket(WS);
-
- socket.onopen=()=>{
+ socket.onopen=()=>$("connection").textContent="En vivo";
+ socket.onmessage=e=>{
+  const d=JSON.parse(e.data);if(!d.k)return;
+  const k=d.k;
+  $("price").textContent="$"+Number(k.c).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   $("connection").textContent="En vivo";
+  if(k.x===true)addClosed(k);
  };
-
- socket.onmessage=event=>{
-  const data=JSON.parse(event.data);
-  if(!data.k)return;
-
-  const k=data.k;
-
-  $("price").textContent="$"+Number(k.c).toLocaleString("en-US",{
-   minimumFractionDigits:2,
-   maximumFractionDigits:2
-  });
-
-  $("connection").textContent="En vivo";
-
-  // Solo calculamos una nueva señal cuando Binance confirma
-  // que la vela de cinco minutos ya cerró.
-  if(k.x===true){
-   addClosedCandle(k);
-  }
- };
-
- socket.onerror=()=>{
-  $("connection").textContent="Problema de conexión";
- };
-
+ socket.onerror=()=>$("connection").textContent="Problema de conexión";
  socket.onclose=()=>{
   $("connection").textContent="Desconectado";
   reconnectTimer=setTimeout(connect,4000);
  };
 }
-
 async function start(){
+ if(busy)return;busy=true;
  try{
-  $("connection").textContent="Cargando historial...";
-  await loadHistory();
-
-  if(!started){
-   connect();
-   started=true;
-  }else if(!socket||socket.readyState!==WebSocket.OPEN){
-   connect();
-  }
-
- }catch(error){
-  $("connection").textContent="Error de datos";
-  $("reason").textContent=error.message;
- }
+  $("connection").textContent="Cargando...";
+  await load();connect();
+ }catch(e){$("connection").textContent="Error: "+e.message;}
+ finally{busy=false;}
 }
-
-function updateCountdown(){
- const now=Date.now();
- const next=(Math.floor(now/300000)+1)*300000;
- const seconds=Math.max(0,Math.floor((next-now)/1000));
-
- const minutes=String(Math.floor(seconds/60)).padStart(2,"0");
- const secs=String(seconds%60).padStart(2,"0");
-
- $("countdown").textContent=minutes+":"+secs;
+function countdown(){
+ const now=Date.now(),next=(Math.floor(now/300000)+1)*300000;
+ const s=Math.floor((next-now)/1000);
+ $("countdown").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
 }
-
 $("refresh").onclick=start;
-
-start();
-setInterval(updateCountdown,1000);
-updateCountdown();
-
+start();countdown();setInterval(countdown,1000);
 </script>
 </body>
 </html>
